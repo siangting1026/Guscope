@@ -155,16 +155,44 @@ details.more[open]>summary::after{content:"－"}
 body[data-mode="advanced"] .term{border-bottom:1px dotted var(--lav2);font-weight:inherit;color:inherit}
 body[data-mode="advanced"] .simple-note{display:none}
 
-/* market overview */
-.overview{padding:6px 24px}
-.force{display:grid;grid-template-columns:1fr auto;gap:6px 16px;padding:16px 0;border-bottom:1px solid var(--line);align-items:start}
-.force:last-child{border-bottom:0}
-.force h3{font-size:1rem}
-.force p{color:var(--muted);font-size:.94rem;grid-column:1/-1}
-.force .dir{font-size:.8rem;font-weight:900;border-radius:999px;padding:2px 12px;white-space:nowrap}
+/* home: small section titles, clean category accordion */
+.home-head{margin-bottom:12px}
+.home-head h2{font-size:1.06rem;letter-spacing:.02em}
+.home-head p{font-size:.85rem}
+.cat-list{padding:2px 18px}
+.cat-row{border-bottom:1px solid var(--line)}
+.cat-row:last-child{border-bottom:0}
+.cat-head{width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto 22px;gap:10px;align-items:center;
+  background:none;border:0;text-align:left;padding:13px 2px;min-height:58px}
+.cat-head:active{background:#f7f6fc}
+.cat-head .ct{font-weight:900;font-size:.98rem;line-height:1.4;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.cat-head .ct .cnt{font-size:.72rem;font-weight:700;color:var(--brand);background:var(--lav);
+  border-radius:999px;padding:1px 9px;white-space:nowrap}
+.cat-head .one{display:block;color:var(--muted);font-size:.86rem;line-height:1.5;margin-top:1px;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.cat-head .dir{font-size:.78rem;font-weight:900;border-radius:999px;padding:2px 11px;white-space:nowrap}
 .dir.pos{background:#fbeae8;color:var(--up)}
 .dir.neg{background:#e6f3ec;color:var(--down)}
 .dir.flat{background:var(--lav);color:var(--brand-deep)}
+.cat-head .chev{width:22px;height:22px;color:var(--muted);transition:transform .2s}
+.cat-head .chev [stroke]{stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.cat-row.open .cat-head .chev{transform:rotate(180deg);color:var(--brand)}
+.cat-body{padding:2px 2px 20px}
+.cat-body .meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.cat-body .body p{color:#353268;font-size:.96rem;margin-top:10px}
+.cat-body .body p:first-child{margin-top:0}
+.cat-news{margin-top:16px;border-top:1px solid var(--line);padding-top:13px}
+.cat-news h4,.cat-watch h4{font-size:.9rem;color:var(--brand-deep);margin-bottom:6px}
+.cat-news ul{margin:0;padding:0;list-style:none;display:grid;gap:9px}
+.cat-news li{font-size:.94rem;line-height:1.55}
+.cat-news a{color:var(--ink);font-weight:700;text-decoration:none}
+.cat-news a:hover{text-decoration:underline}
+.cat-news .src{display:block;color:var(--muted);font-size:.78rem;font-weight:400}
+.cat-watch{margin-top:16px;border-top:1px solid var(--line);padding-top:13px}
+.cat-watch ul{margin:0;padding-left:1.2em;color:#353268;font-size:.94rem}
+.cat-body .simple-note{margin-top:16px}
+@media(max-width:560px){.cat-list{padding:2px 14px}.cat-head{gap:8px}}
+@media(prefers-reduced-motion:reduce){.cat-head .chev{transition:none}}
 
 /* news articles: professional original text */
 .news{padding:26px}
@@ -538,10 +566,10 @@ footer{margin-top:40px;color:var(--muted);font-size:.88rem;text-align:center;pad
         <button class="btn" type="submit">查詢</button>
       </div>
     </form>
-    <div class="sec-head" style="margin-top:22px"><h2>今日局勢</h2><p>2026/12/24（四）收盤整理，資料日期 2026/12/24；來源：臺灣證券交易所、證券櫃檯買賣中心公開資料，中央社與風傳媒 2026/12/24 報導。即時新聞見下方新聞區，可按「重新整理新聞」抓取最新報導。</p></div>
-    <div class="card overview" id="forces"></div>
+    <div class="sec-head home-head" style="margin-top:22px"><h2>今日局勢・依類別看</h2><p>點一類展開詳細內容與 AI 註解。2026/12/24（四）收盤整理（證交所、櫃買中心公開資料，中央社與風傳媒報導）；相關即時新聞會自動歸到各類別裡。</p></div>
+    <div class="card cat-list" id="catList"></div>
 
-    <div class="sec-head" style="margin-top:30px">
+    <div class="sec-head home-head" style="margin-top:30px">
       <h2>即時新聞</h2>
       <p id="newsFilterNote"></p>
       <div class="news-bar">
@@ -1190,14 +1218,74 @@ function stockOf(code){
   return {code:code,name:"代號 "+code,cat:"自訂追蹤",market:"自訂",what:"自訂追蹤標的（無收盤資料，示範價格）",price:dp.price,chg:dp.chg,real:false};
 }
 
-/* ---------- 今日局勢（2026/12/24 收盤整理） ---------- */
-var FORCES = [
-  {dir:"反彈",cls:"pos",title:"加權指數漲 768.89 點，站回 38,000 點",
-   body:"加權指數收 38,040.02 點，上漲 768.89 點（+2.06%），成交金額 5,732.27 億元，屬價漲量縮；櫃買指數收 290.22 點，僅漲 0.28 點（+0.10%），中小型股明顯落後大型權值股。三大"+T("法人")+"合計買超 246.58 億元，其中外資買超 252.99 億元、投信賣超 27.09 億元，"+T("法人買賣超")+"方向並不一致。"},
-  {dir:"分化",cls:"flat",title:"電子零組件、PCB 與散熱領漲，記憶體與 CPO 偏弱",
-   body:"類股指數以電子通路 +4.62%、電子零組件 +4.15%、電腦及週邊設備 +3.50%、半導體 +2.17% 較強，資訊服務 -1.48% 最弱（證交所類股指數）。台積電收 2,120 元（+2.66%）、台達電 1,035 元（+4.55%）、鴻海 225 元（+2.51%），聯發科僅小漲 0.14% 收 3,515 元；PCB／載板與散熱族群走強，記憶體與 CPO 概念股相對偏弱，族群之間分化明顯。"},
-  {dir:"觀察",cls:"neg",title:"貿易休兵延長帶動反彈，量縮與連假效應待觀察",
-   body:"美中延長貿易休兵 6 個月、美股與費城半導體指數反彈，帶動台股一掃前一交易日重挫陰霾；不過本週加權指數累計仍下跌 397.36 點（-1.03%）。12/25 行憲紀念日台股休市，下一個交易日為 12/28；成交量萎縮、櫃買指數落後，顯示追價力道仍待確認，後續可觀察大盤能否站穩 38,000 點與中小型股買氣是否跟上。"}
+/* ---------- 今日局勢・依類別（2026/12/24 收盤整理＋觀察重點） ----------
+   有當日收盤資料的類別（整體大盤、半導體、AI 概念股）寫入實際數字；
+   其餘類別不編造漲跌，只給判讀框架與觀察重點，並標示清楚。 */
+var CATS = [
+  {id:"market",name:"整體大盤",dir:"▲ 反彈",cls:"pos",tag:"2026/12/24 收盤整理",
+   one:"加權指數漲 768.89 點、站回 38,000 點，但成交量縮、櫃買指數僅小漲。",
+   keys:["加權指數","大盤","櫃買指數","三大法人","外資買超","外資賣超","台股收盤","台股開盤","成交金額","權值股"],
+   body:["加權指數收 38,040.02 點，上漲 768.89 點（+2.06%），成交金額 5,732.27 億元，屬價漲量縮；櫃買指數收 290.22 點，僅漲 0.28 點（+0.10%），中小型股明顯落後大型"+T("權重","權值股")+"。三大"+T("法人")+"合計買超 246.58 億元，其中外資買超 252.99 億元、投信賣超 27.09 億元，"+T("法人買賣超")+"方向並不一致。",
+         "美中延長貿易休兵 6 個月、美股與費城半導體指數反彈，帶動台股一掃前一交易日重挫陰霾；不過本週加權指數累計仍下跌 397.36 點（-1.03%）。12/25 行憲紀念日台股休市，下一個交易日為 12/28。"],
+   watch:["大盤能否站穩 38,000 點，成交量是否回升","櫃買指數與中小型股買氣是否跟上大型股","外資買賣超是否連續多日同向"],
+   terms:["法人","法人買賣超","權重"],
+   ai:"簡單說：今天大盤大漲、站回 38,000 點，但買賣的總金額變少，中小型股票也沒什麼跟上，代表這波反彈主要是大型股在撐。先看下一個交易日能不能守住這個位置，不要只看一天的大漲就下結論。"},
+  {id:"semi",name:"半導體",dir:"▲ 上漲",cls:"pos",tag:"2026/12/24 收盤整理",
+   one:"半導體類股指數 +2.17%，台積電領漲，聯發科僅小漲。",
+   keys:["半導體","台積電","聯發科","晶圓代工","先進製程","成熟製程","封裝","CoWoS","IC設計","記憶體","DRAM","NAND","費城半導體"],
+   body:["證交所類股指數中，半導體 +2.17%，電子通路 +4.62%、電子零組件 +4.15%、電腦及週邊設備 +3.50% 同步走強，資訊服務 -1.48% 最弱。台積電收 2,120 元（+2.66%）、台達電 1,035 元（+4.55%）、鴻海 225 元（+2.51%），聯發科僅小漲 0.14% 收 3,515 元，同一類別裡個股強弱仍有差距。",
+         "半導體是台股"+T("權重")+"最重的類別，龍頭股動向常直接牽動大盤。判讀時除股價外，應同步檢視先進製程需求、"+T("資本支出")+"與"+T("訂單能見度")+"是否延續，以及"+T("本益比")+"是否已反映高度成長期待。"],
+   watch:["月營收年增率與法說會展望是否延續","先進製程與封裝產能利用率","評價已高時，財報不如預期的修正風險"],
+   terms:["權重","資本支出","訂單能見度","本益比"],
+   ai:"簡單說：半導體今天整體上漲，台積電漲得明顯，但聯發科幾乎沒動，代表不是每一檔都一樣強。這一類股票在台股份量最重，它們漲跌常常決定大盤方向；看的時候記得把「訂單有沒有真的變成收入」一起看。"},
+  {id:"ai",name:"AI 概念股",dir:"◆ 分化",cls:"flat",tag:"2026/12/24 收盤整理",
+   one:"PCB／載板與散熱領漲，記憶體與 CPO 概念股相對偏弱。",
+   keys:["AI","人工智慧","伺服器","輝達","NVIDIA","散熱","PCB","載板","CPO","矽光子","資料中心","雲端服務","GB200","GB300","ASIC"],
+   body:["AI 供應鏈內部分化明顯：PCB／載板與散熱族群走強，記憶體與 CPO 概念股相對偏弱。雲端服務業者的"+T("資本支出")+"展望與 AI "+T("伺服器")+"採購規模，仍是供應鏈"+T("訂單能見度")+"的主要依據；台灣供應鏈涵蓋晶圓代工、封裝測試、載板、散熱與組裝，各環節受惠程度與時間點並不一致。",
+         "評價面是主要風險來源：部分個股"+T("本益比")+"已反映高度期待，若"+T("營收")+"認列速度或"+T("毛利率")+"不如預期，修正幅度可能放大；客戶集中於少數大型雲端業者，亦為結構性風險。"],
+   watch:["雲端業者資本支出展望是否再上調或下修","訂單是否實際轉化為月營收","毛利率是否受產品組合與匯率影響"],
+   terms:["資本支出","訂單能見度","本益比","毛利率"],
+   ai:"簡單說：AI 股今天不是一起漲，是一部分強、一部分弱。做電路板、散熱的比較強，記憶體和光通訊相關的比較弱。看到「AI 概念股」不要當成同一檔股票，要分清楚它到底在供應鏈的哪一環、訂單有沒有變成收入。"},
+  {id:"finance",name:"金融股",dir:"● 觀察",cls:"flat",tag:"觀察重點・非當日行情",
+   one:"留意利率走向、債券評價與股利政策；今日尚無類股收盤整理。",
+   keys:["金融股","金控","銀行","壽險","保險","證券股","富邦金","國泰金","中信金","玉山金","兆豐金","第一金","合庫金","華南金"],
+   body:["金融股獲利與利率環境連動：利率維持高檔有助於銀行淨利差與利息收入，但債券評價、資金成本與壽險的避險成本仍需留意。市場對央行"+T("降息")+"時點的預期變化，常同時影響金融股評價與整體市場氣氛。",
+         "判讀金融股時，市場多關注"+T("每股盈餘")+"穩定度、"+T("股利")+"政策與"+T("殖利率")+"，以及各金控子公司（銀行、壽險、證券）的獲利結構，而非單日漲跌。"],
+   watch:["通膨數據與降息預期是否改變","金控月獲利與股利政策","債券評價與匯率對壽險的影響"],
+   terms:["降息","每股盈餘","股利","殖利率"],
+   ai:"簡單說：金融股個性相對穩，賺錢方式跟利率很有關係——借錢利息高，銀行通常比較好賺，但也要看它手上的債券有沒有虧損。看這一類，先看每年配多少股利、獲利穩不穩，比追每天漲跌合適。"},
+  {id:"traditional",name:"傳產",dir:"● 觀察",cls:"flat",tag:"觀察重點・非當日行情",
+   one:"留意內需消費、原料成本與匯率；今日尚無類股收盤整理。",
+   keys:["傳產","鋼鐵","水泥","塑化","紡織","食品股","通路","零售","餐飲","營建","造紙","橡膠","玻璃","電機"],
+   body:["傳產涵蓋鋼鐵、水泥、塑化、食品、通路等與內需及原物料連動的產業。判讀重點在"+T("營收年增率")+"的持續性與"+T("毛利率")+"守勢：原料成本波動下，能否將成本反映於售價，將決定獲利品質。",
+         "匯率亦為變數：新台幣走貶時，出口型傳產可能認列"+T("匯兌")+"收益，進口原料比重高者則面臨成本壓力。匯兌屬非本業項目，判讀財報時應與本業獲利分開看。"],
+   watch:["既有業務營收是否成長，而非僅靠擴張","毛利率是否守穩、成本能否轉嫁售價","匯率方向與匯兌損益佔獲利比例"],
+   terms:["營收年增率","毛利率","匯兌"],
+   ai:"簡單說：傳產就是做鋼鐵、水泥、食品、超商這類傳統生意的公司，跟大家日常消費和原料價格關係大。看這一類，收入穩穩長、賺的比例守得住，比某個月突然暴衝更重要。"},
+  {id:"shipping",name:"航運",dir:"● 觀察",cls:"flat",tag:"觀察重點・非當日行情",
+   one:"留意運價、貨量與新船交付；今日尚無類股收盤整理。",
+   keys:["航運","貨櫃","運價","長榮","陽明","萬海","散裝","航空股","長榮航","華航","海運"],
+   body:["航運屬典型"+T("景氣循環股")+"，獲利隨"+T("運價")+"與全球貿易量大幅波動。判讀時不宜以景氣高峰年度的獲利與"+T("股利")+"推估常態水準，應同時檢視運價指數、月"+T("營收年增率")+"與運力供需：新船持續交付增加供給時，價格壓力隨之上升。",
+         "業者過去累積的現金部位有助於股利配發，但現金多寡與未來獲利是兩件事，需分開評估。"],
+   watch:["運價指數週變化方向","月營收是否轉為年減","新船交付與拆船速度"],
+   terms:["運價","景氣循環股","營收年增率","股利"],
+   ai:"簡單說：航運公司賺多少，主要看載貨的價格（運價）高不高。景氣好時數字非常漂亮、股利很高，但那通常不是常態。看到航運股的高股利，先問一句：這是每年都有，還是景氣最好那一年才有？"},
+  {id:"evgreen",name:"電動車／綠能",dir:"● 觀察",cls:"flat",tag:"觀察重點・非當日行情",
+   one:"留意政策、車市需求與儲能訂單；今日尚無類股收盤整理。",
+   keys:["電動車","充電樁","電池","綠能","太陽能","風電","離岸風電","儲能","氫能","特斯拉","鴻華","車用"],
+   body:["電動車與綠能類別受政策、車市需求與專案進度影響較大：補助與法規時程、充電基礎建設、太陽能與離岸風電的建置進度，都會影響"+T("訂單能見度")+"。部分業者前期"+T("資本支出")+"高、回收期長，"+T("營收")+"認列常集中於專案交付時點，單月數字波動大。",
+         "判讀時應區分「政策題材」與「實際訂單轉化為營收」，並檢視"+T("毛利率")+"是否隨規模擴大而改善。"],
+   watch:["政策補助與法規時程是否改變","訂單是否實際轉化為營收認列","資本支出規模與回收進度"],
+   terms:["訂單能見度","資本支出","營收","毛利率"],
+   ai:"簡單說：這一類股票常常跟著政策新聞和題材漲跌，但真正重要的是訂單有沒有變成公司收到的錢。看到利多新聞，先問：這是已經簽約的訂單，還是只是「有機會」？"},
+  {id:"biotech",name:"生技醫療",dir:"● 觀察",cls:"flat",tag:"觀察重點・非當日行情",
+   one:"留意新藥進度、授權消息與營收；今日尚無類股收盤整理。",
+   keys:["生技","醫療","新藥","藥廠","疫苗","醫材","臨床試驗","生技授權","健保","保健食品"],
+   body:["生技醫療類別的價值常取決於新藥研發進度、臨床試驗結果與對外授權條件，消息面波動通常大於獲利面。判讀"+T("重大訊息")+"時，應確認授權金額的組成（簽約金、里程碑金、權利金）與實際入帳時點，而非僅看標題總額。",
+         "已有產品銷售的業者，則回到基本面檢視："+T("營收年增率")+"、"+T("毛利率")+"與"+T("每股盈餘")+"是否穩定；研發型公司則需留意現金部位與"+T("增資")+"需求。"],
+   watch:["臨床試驗與藥證進度是否如期","授權金額組成與實際入帳時點","現金部位與增資需求"],
+   terms:["重大訊息","營收年增率","毛利率","增資"],
+   ai:"簡單說：生技股常常因為一則新藥或授權新聞大漲大跌，但新聞寫的授權總金額，多半要分很多年、達成條件才拿得到。看到這種消息，先看清楚錢什麼時候真的進來，不要只看標題的大數字。"}
 ];
 
 /* ---------- 訊息原文（示範情境）：專業書寫＋名詞標注＋底部簡單說明 ---------- */
@@ -1382,10 +1470,54 @@ document.addEventListener("click",function(e){
 });
 $("#termOverlay").addEventListener("click",function(e){ if(e.target===this) this.classList.remove("open"); });
 
-/* market overview */
-$("#forces").innerHTML = FORCES.map(function(f){
-  return '<div class="force"><h3>'+f.title+'</h3><span class="dir '+f.cls+'">'+f.dir+'</span><p>'+f.body+'</p></div>';
-}).join("");
+/* 今日局勢・依類別摺疊清單：小標題＋一句話重點＋方向標示，點開才展開 */
+var catOpen={};
+function catNews(cat){
+  if(typeof liveNews==="undefined" || !liveNews || !liveNews.length) return [];
+  return liveNews.filter(function(item){
+    var hay=item.title+" "+(item.summary||"");
+    return cat.keys.some(function(k){ return hay.indexOf(k)>-1; });
+  }).slice(0,3);
+}
+function renderCategories(){
+  var box=$("#catList"); if(!box) return;
+  box.innerHTML = CATS.map(function(cat){
+    var news=catNews(cat), open=!!catOpen[cat.id];
+    var head='<button class="cat-head" data-cat="'+cat.id+'" aria-expanded="'+open+'">'+
+      '<span><span class="ct">'+esc(cat.name)+
+        (news.length?'<span class="cnt">'+news.length+' 則相關新聞</span>':"")+'</span>'+
+        '<span class="one">'+esc(cat.one)+'</span></span>'+
+      '<span class="dir '+cat.cls+'">'+cat.dir+'</span>'+
+      '<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9.5 6 6 6-6" fill="none" stroke="currentColor"/></svg>'+
+      '</button>';
+    if(!open) return '<div class="cat-row">'+head+'</div>';
+    var newsHtml = news.length
+      ? '<div class="cat-news"><h4>相關即時新聞</h4><ul>'+news.map(function(item){
+          var link=safeLink(item.link);
+          return '<li>'+(link?'<a href="'+esc(link)+'" target="_blank" rel="noopener noreferrer">'+esc(item.title)+'</a>':esc(item.title))+
+            '<span class="src">'+esc(item.source)+'・'+relTime(item.time)+'</span></li>';
+        }).join("")+'</ul></div>'
+      : "";
+    var watchHtml='<div class="cat-watch"><h4>觀察重點</h4>'+
+      (news.length?"":'<p class="note" style="margin-bottom:6px">目前抓到的即時新聞裡，沒有直接提到這一類的報導，先看下面幾個觀察重點；按下方「重新整理新聞」可再抓一次。</p>')+
+      '<ul>'+cat.watch.map(function(x){return "<li>"+esc(x)+"</li>"}).join("")+'</ul></div>';
+    return '<div class="cat-row open">'+head+
+      '<div class="cat-body">'+
+        '<div class="meta"><span class="tag y">'+esc(cat.tag)+'</span><span class="tag">'+esc(cat.name)+'</span></div>'+
+        '<div class="body">'+cat.body.map(function(p){return "<p>"+p+"</p>"}).join("")+'</div>'+
+        newsHtml+watchHtml+
+        '<div class="simple-note"><h4>AI 註解</h4><p>'+esc(cat.ai)+'</p>'+
+          '<div class="terms">'+cat.terms.map(function(name){return T(name)}).join("")+'</div></div>'+
+      '</div></div>';
+  }).join("");
+}
+$("#catList").addEventListener("click",function(e){
+  var b=e.target.closest?e.target.closest(".cat-head"):null;
+  if(!b) return;
+  catOpen[b.dataset.cat]=!catOpen[b.dataset.cat];
+  renderCategories();
+});
+renderCategories();
 
 /* news: live public feeds (auto on open + refresh button), demo scenario as honest fallback */
 function defaultNewsShown(){ return mode==="advanced" ? 99 : 4; }
@@ -1551,6 +1683,7 @@ function renderNewsStatus(){
   }
 }
 function renderNews(){
+  renderCategories();
   renderNewsStatus();
   var focusStock = (newsFocus && holdings.hasOwnProperty(newsFocus)) ? stockOf(newsFocus) : null;
   if(newsFocus && !focusStock) newsFocus=null;
@@ -1689,13 +1822,8 @@ function fetchTwseAnnouncements(){
     .catch(function(){ return fetchTextTimeout(url,11000).then(parse); });
 }
 function newsFeeds(){
-  var terms=[];
-  if(newsFocus && holdings.hasOwnProperty(newsFocus)) terms.push(stockOf(newsFocus).name);
-  Object.keys(holdings).slice(0,5).forEach(function(c){
-    var n=stockOf(c).name; if(terms.indexOf(n)===-1) terms.push(n);
-  });
-  terms.push("台股");
-  var q=terms.join(" OR ");
+  /* 查詢只用通用市場關鍵字，不帶入追蹤標的名稱；與追蹤相關的比對在本機進行 */
+  var q="台股 OR 加權指數 OR 半導體";
   return [
     {label:"中央社財經",url:"https://feeds.feedburner.com/rsscna/finance"},
     {label:"鉅亨網台股",url:"https://news.cnyes.com/rss/v1/news/category/tw_stock"},
@@ -2083,18 +2211,12 @@ function extractJSON(text,opener){
   if(i<0) throw new Error("no json");
   return JSON.parse(text.slice(i));
 }
-/* 多條公開代理路線錯開啟動競速，任一條回傳有效資料就採用，其餘中止 */
-function fetchViaProxies(url,opener,validate,timeoutMs){
+/* 直連優先；僅通用公開資料（全市場批次報價，網址不含使用者資料）才備援單一公開代理。
+   含追蹤代號的請求一律只直連證交所，不經任何第三方代理。 */
+function fetchViaProxies(url,opener,validate,timeoutMs,directOnly){
   var enc=encodeURIComponent(url);
-  var routes=[
-    {u:url,delay:0},
-    {u:"https://api.allorigins.win/raw?url="+enc,delay:0},
-    {u:"https://api.codetabs.com/v1/proxy?quest="+enc,delay:700},
-    {u:"https://cors.eu.org/"+url,delay:3000},
-    {u:"https://test.cors.workers.dev/?"+url,delay:4500},
-    {u:"https://r.jina.ai/"+url,delay:6000},
-    {u:"https://corsproxy.io/?url="+enc,delay:7500}
-  ];
+  var routes=[{u:url,delay:0}];
+  if(!directOnly) routes.push({u:"https://api.allorigins.win/raw?url="+enc,delay:700});
   return new Promise(function(resolve,reject){
     var done=false, pending=routes.length, timers=[], ctrls=[];
     function cleanup(){
@@ -2148,7 +2270,7 @@ function fetchHoldingQuotes(){
     if(!data || !Array.isArray(data.msgArray) || !data.msgArray.length)
       throw new Error("bad mis");
     return data.msgArray;
-  },12000).then(function(rows){
+  },12000,true).then(function(rows){
     var applied=0, date=null;
     rows.forEach(function(r){
       var s=DB[r.c]||CUSTOM.filter(function(x){return x.code===r.c})[0];
